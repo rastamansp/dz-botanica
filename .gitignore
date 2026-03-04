@@ -1,0 +1,5 @@
+# Variáveis de ambiente (senhas e segredos)
+.env
+
+# Override local (portas para teste) - opcional: remova se quiser versionar
+# docker-compose.override.yml

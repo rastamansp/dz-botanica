@@ -1,0 +1,9 @@
+# Override para teste local: expõe WordPress em http://localhost:8088
+# Não versionar em produção; use apenas para desenvolvimento.
+
+version: "3.9"
+
+services:
+  dzbotanica-wordpress:
+    ports:
+      - "8088:80"

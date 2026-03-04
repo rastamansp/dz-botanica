@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  dzbotanica-db:
+    image: mariadb:11
+    container_name: dzbotanica-db
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${WORDPRESS_DB_NAME}
+      MYSQL_USER: ${WORDPRESS_DB_USER}
+      MYSQL_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: America/Sao_Paulo
+    volumes:
+      - dzbotanica_db_data:/var/lib/mysql
+    networks:
+      - dzbotanica_internal
+
+  dzbotanica-wordpress:
+    image: wordpress:php8.2-apache
+    container_name: dzbotanica-wordpress
+    restart: unless-stopped
+    depends_on:
+      - dzbotanica-db
+    environment:
+      WORDPRESS_DB_HOST: dzbotanica-db:3306
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_TABLE_PREFIX: wp_
+      TZ: America/Sao_Paulo
+      PHP_UPLOAD_MAX_FILESIZE: 64M
+      PHP_POST_MAX_SIZE: 64M
+      PHP_MEMORY_LIMIT: 256M
+    volumes:
+      - dzbotanica_wp_data:/var/www/html
+    networks:
+      - dzbotanica_internal
+      - ${TRAEFIK_NETWORK:-gwan}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dzbotanica-wp.rule=Host(`dz-botanica.gwan.com.br`)"
+      - "traefik.http.routers.dzbotanica-wp.entrypoints=websecure"
+      - "traefik.http.routers.dzbotanica-wp.tls=true"
+      - "traefik.http.routers.dzbotanica-wp.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}"
+      - "traefik.http.services.dzbotanica-wp.loadbalancer.server.port=80"
+      # Redirecionar HTTP -> HTTPS (requer middleware redirect-to-https no Traefik)
+      - "traefik.http.routers.dzbotanica-wp-http.rule=Host(`dz-botanica.gwan.com.br`)"
+      - "traefik.http.routers.dzbotanica-wp-http.entrypoints=web"
+      - "traefik.http.routers.dzbotanica-wp-http.middlewares=redirect-to-https"
+
+volumes:
+  dzbotanica_db_data:
+  dzbotanica_wp_data:
+
+networks:
+  dzbotanica_internal:
+    driver: bridge
+  gwan:
+    external: true
