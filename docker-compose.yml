@@ -35,6 +35,7 @@ services:
       PHP_MEMORY_LIMIT: 256M
     volumes:
       - dzbotanica_wp_data:/var/www/html
+      - ./config/servername.conf:/etc/apache2/conf-enabled/servername.conf:ro
     networks:
       - dzbotanica_internal
       - ${TRAEFIK_NETWORK:-gwan}
